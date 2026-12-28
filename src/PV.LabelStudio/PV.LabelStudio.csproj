@@ -8,4 +8,7 @@
     <AssemblyName>PV.LabelStudio</AssemblyName>
     <RootNamespace>PV.LabelStudio</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+  </ItemGroup>
 </Project>
