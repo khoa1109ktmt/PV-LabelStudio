@@ -7,7 +7,10 @@ The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented
 ## Planned features
 
 - Visual label designer with drag-and-drop elements
-- Preset and custom label dimensions (millimeters)
+- Custom label width and height in millimeters, plus reusable presets
+- Adjustable top, bottom, left, and right margins
+- Precise element positions and spacing in millimeters
+- Import and place product images and logos (PNG, JPG, JPEG)
 - Text, images/logos, and basic shapes
 - 1D barcodes: Code 128, EAN-13, UPC-A
 - QR code generation
@@ -16,7 +19,11 @@ The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented
 - Excel and CSV import
 - Batch label printing
 - Print preview, printer selection, and printer settings
-- Initial printer support through installed Windows printer drivers
+- Thermal printing through installed Windows printer drivers, starting with generic Citizen compatibility
+
+## Thermal printer approach
+
+The known printer brand is **Citizen**; the exact model has not yet been identified. The first version will use the Windows printer driver installed for the device instead of guessing a model-specific command language or DPI. Printer-specific calibration and media options will be implemented according to the capabilities exposed by the selected driver and verified hardware.
 
 ## Technology
 
