@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using Microsoft.Win32;
 using PV.LabelStudio.Models;
 using PV.LabelStudio.Services;
@@ -9,8 +12,17 @@ namespace PV.LabelStudio;
 
 public partial class MainWindow : Window
 {
+    private const double DipPerMm = 96.0 / 25.4;
     private readonly LabelPresetService _presetService = new();
     private readonly PrinterProfile _printerProfile = new();
+    private readonly TemplateService _templateService = new();
+    private LabelDocument _document = new();
+    private LabelElement? _selected;
+    private Point _dragStart;
+    private double _elementStartX;
+    private double _elementStartY;
+    private bool _isDragging;
+    private bool _loadingProperties;
 
     public MainWindow()
     {
@@ -24,62 +36,280 @@ public partial class MainWindow : Window
         if (PresetCombo.SelectedItem is not LabelPreset preset || WidthBox is null) return;
         WidthBox.Text = preset.WidthMm.ToString(CultureInfo.InvariantCulture);
         HeightBox.Text = preset.HeightMm.ToString(CultureInfo.InvariantCulture);
-        UpdateCanvasLabel(preset.WidthMm, preset.HeightMm);
+        ApplyDimensions(false);
     }
 
-    private void ApplyDimensions_Click(object sender, RoutedEventArgs e)
+    private void ApplyDimensions_Click(object sender, RoutedEventArgs e) => ApplyDimensions(true);
+
+    private void ApplyDimensions(bool showErrors)
     {
         if (!TryReadDimensions(out var width, out var height)) return;
         if (!_printerProfile.IsPrintableWidth(width))
         {
-            MessageBox.Show($"Printable width must be greater than 0 and no more than {_printerProfile.MaximumPrintWidthMm} mm for Citizen CL-E321.", "Invalid label width", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (showErrors) MessageBox.Show($"Printable width must be greater than 0 and no more than {_printerProfile.MaximumPrintWidthMm} mm for Citizen CL-E321.", "Invalid label width", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        UpdateCanvasLabel(width, height);
-        StatusText.Text = $"Applied {width:0.##} × {height:0.##} mm";
+        _document.WidthMm = (double)width;
+        _document.HeightMm = (double)height;
+        DesignCanvas.Width = (double)width * DipPerMm;
+        DesignCanvas.Height = (double)height * DipPerMm;
+        CanvasSizeText.Text = $"{width:0.##} × {height:0.##} mm";
+        RenderElements();
+        StatusText.Text = $"Label size: {width:0.##} × {height:0.##} mm";
     }
 
     private bool TryReadDimensions(out decimal width, out decimal height)
     {
-        var culture = CultureInfo.InvariantCulture;
-        if (decimal.TryParse(WidthBox.Text, NumberStyles.Number, culture, out width) &&
-            decimal.TryParse(HeightBox.Text, NumberStyles.Number, culture, out height) &&
-            width > 0 && height > 0 && height <= 300) return true;
-
-        MessageBox.Show("Enter positive dimensions in millimeters. This starter build supports heights up to 300 mm.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (decimal.TryParse(WidthBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out width) &&
+            decimal.TryParse(HeightBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out height) &&
+            width > 0 && height > 0 && height <= 1000) return true;
         width = height = 0;
+        if (IsLoaded) MessageBox.Show("Enter positive label dimensions in millimeters. Height limit: 1000 mm.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
 
-    private void UpdateCanvasLabel(decimal width, decimal height)
+    private void AddText_Click(object sender, RoutedEventArgs e)
     {
-        LabelSurface.Width = (double)width * 10;
-        LabelSurface.Height = (double)height * 10;
-        CanvasSizeText.Text = $"{width:0.##} × {height:0.##} mm";
+        var item = new LabelElement { Type = LabelElementType.Text, Text = "Double-click properties to edit", Xmm = 2, Ymm = 2, WidthMm = Math.Max(15, _document.WidthMm - 4), HeightMm = 7, FontSizePt = 10 };
+        _document.Elements.Add(item);
+        RenderElements();
+        SelectElement(item);
+    }
+
+    private void AddRectangle_Click(object sender, RoutedEventArgs e)
+    {
+        var item = new LabelElement { Type = LabelElementType.Rectangle, Xmm = 2, Ymm = 2, WidthMm = Math.Min(20, _document.WidthMm - 4), HeightMm = Math.Min(10, _document.HeightMm - 4) };
+        _document.Elements.Add(item);
+        RenderElements();
+        SelectElement(item);
+    }
+
+    private void AddLine_Click(object sender, RoutedEventArgs e)
+    {
+        var item = new LabelElement { Type = LabelElementType.Line, Xmm = 2, Ymm = 2, WidthMm = Math.Max(10, _document.WidthMm - 4), HeightMm = 0.5, StrokeWidth = 0.25 };
+        _document.Elements.Add(item);
+        RenderElements();
+        SelectElement(item);
+    }
+
+    private void RenderElements()
+    {
+        DesignCanvas.Children.Clear();
+        foreach (var item in _document.Elements)
+        {
+            FrameworkElement visual;
+            if (item.Type == LabelElementType.Text)
+            {
+                visual = new Border
+                {
+                    Background = Brushes.Transparent,
+                    BorderThickness = _selected?.Id == item.Id ? new Thickness(1) : new Thickness(0),
+                    BorderBrush = Brushes.OrangeRed,
+                    Child = new TextBlock
+                    {
+                        Text = item.Text,
+                        Foreground = Brushes.Black,
+                        FontSize = Math.Max(4, item.FontSizePt * 96 / 72),
+                        FontWeight = item.Bold ? FontWeights.Bold : FontWeights.Normal,
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = ParseAlignment(item.Alignment),
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+            }
+            else if (item.Type == LabelElementType.Rectangle)
+            {
+                visual = new Border
+                {
+                    Background = Brushes.Transparent,
+                    BorderBrush = Brushes.Black,
+                    BorderThickness = new Thickness(Math.Max(1, item.StrokeWidth * DipPerMm)),
+                    Tag = item
+                };
+            }
+            else
+            {
+                visual = new Border
+                {
+                    Background = Brushes.Black,
+                    Height = Math.Max(1, item.StrokeWidth * DipPerMm),
+                    VerticalAlignment = VerticalAlignment.Top
+                };
+            }
+
+            visual.Width = Math.Max(1, item.WidthMm * DipPerMm);
+            visual.Height = item.Type == LabelElementType.Line ? Math.Max(1, item.StrokeWidth * DipPerMm) : Math.Max(1, item.HeightMm * DipPerMm);
+            visual.Tag = item;
+            visual.Cursor = Cursors.SizeAll;
+            visual.MouseLeftButtonDown += Element_MouseLeftButtonDown;
+            visual.MouseMove += Element_MouseMove;
+            visual.MouseLeftButtonUp += Element_MouseLeftButtonUp;
+            Canvas.SetLeft(visual, item.Xmm * DipPerMm);
+            Canvas.SetTop(visual, item.Ymm * DipPerMm);
+            DesignCanvas.Children.Add(visual);
+        }
+    }
+
+    private static TextAlignment ParseAlignment(string value) => value switch
+    {
+        "Center" => TextAlignment.Center,
+        "Right" => TextAlignment.Right,
+        _ => TextAlignment.Left
+    };
+
+    private void Element_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement visual || visual.Tag is not LabelElement item) return;
+        SelectElement(item);
+        _dragStart = e.GetPosition(DesignCanvas);
+        _elementStartX = item.Xmm;
+        _elementStartY = item.Ymm;
+        _isDragging = true;
+        visual.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void Element_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDragging || e.LeftButton != MouseButtonState.Pressed || _selected is null) return;
+        var point = e.GetPosition(DesignCanvas);
+        _selected.Xmm = Math.Max(0, _elementStartX + (point.X - _dragStart.X) / DipPerMm);
+        _selected.Ymm = Math.Max(0, _elementStartY + (point.Y - _dragStart.Y) / DipPerMm);
+        if (sender is FrameworkElement visual)
+        {
+            Canvas.SetLeft(visual, _selected.Xmm * DipPerMm);
+            Canvas.SetTop(visual, _selected.Ymm * DipPerMm);
+        }
+        LoadSelectedProperties();
+    }
+
+    private void Element_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _isDragging = false;
+        if (sender is FrameworkElement visual) visual.ReleaseMouseCapture();
+        StatusText.Text = "Element repositioned";
+    }
+
+    private void SelectElement(LabelElement item)
+    {
+        _selected = item;
+        RenderElements();
+        LoadSelectedProperties();
+        StatusText.Text = $"{item.Type} selected";
+    }
+
+    private void LoadSelectedProperties()
+    {
+        _loadingProperties = true;
+        var item = _selected;
+        ElementTextBox.Text = item?.Text ?? "";
+        XBox.Text = item?.Xmm.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        YBox.Text = item?.Ymm.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        ElementWidthBox.Text = item?.WidthMm.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        ElementHeightBox.Text = item?.HeightMm.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        FontSizeBox.Text = item?.FontSizePt.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        BoldCheck.IsChecked = item?.Bold ?? false;
+        _loadingProperties = false;
+    }
+
+    private void ApplyElementProperties_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loadingProperties || _selected is null) return;
+        if (!TryNumber(XBox.Text, out var x) || !TryNumber(YBox.Text, out var y) ||
+            !TryNumber(ElementWidthBox.Text, out var width) || !TryNumber(ElementHeightBox.Text, out var height) ||
+            !TryNumber(FontSizeBox.Text, out var fontSize) || width <= 0 || height <= 0 || fontSize <= 0)
+        {
+            MessageBox.Show("Enter valid positive values for position, size and font size.", "Invalid properties", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _selected.Text = ElementTextBox.Text;
+        _selected.Xmm = Math.Clamp(x, 0, _document.WidthMm);
+        _selected.Ymm = Math.Clamp(y, 0, _document.HeightMm);
+        _selected.WidthMm = Math.Min(width, _document.WidthMm - _selected.Xmm);
+        _selected.HeightMm = Math.Min(height, _document.HeightMm - _selected.Ymm);
+        _selected.FontSizePt = fontSize;
+        _selected.Bold = BoldCheck.IsChecked == true;
+        RenderElements();
+        LoadSelectedProperties();
+        StatusText.Text = "Element properties applied";
+    }
+
+    private static bool TryNumber(string value, out double result) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result) && double.IsFinite(result);
+
+    private void Duplicate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var copy = new LabelElement
+        {
+            Type = _selected.Type, Text = _selected.Text,
+            Xmm = Math.Min(_document.WidthMm - _selected.WidthMm, _selected.Xmm + 2),
+            Ymm = Math.Min(_document.HeightMm - _selected.HeightMm, _selected.Ymm + 2),
+            WidthMm = _selected.WidthMm, HeightMm = _selected.HeightMm,
+            FontSizePt = _selected.FontSizePt, Bold = _selected.Bold,
+            Alignment = _selected.Alignment, StrokeWidth = _selected.StrokeWidth
+        };
+        _document.Elements.Add(copy);
+        SelectElement(copy);
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        _document.Elements.Remove(_selected);
+        _selected = null;
+        RenderElements();
+        LoadSelectedProperties();
+        StatusText.Text = "Element deleted";
     }
 
     private void NewLabel_Click(object sender, RoutedEventArgs e)
     {
+        _document = new LabelDocument();
+        _selected = null;
         PresetCombo.SelectedIndex = 2;
+        WidthBox.Text = "50";
+        HeightBox.Text = "30";
+        ApplyDimensions(false);
+        RenderElements();
+        LoadSelectedProperties();
         StatusText.Text = "New 50 × 30 mm label";
     }
 
     private void OpenTemplate_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "PV LabelStudio template (*.json)|*.json|All files (*.*)|*.*" };
-        if (dialog.ShowDialog() == true)
-            MessageBox.Show("Template loading will be implemented in the template milestone.", "Not available yet", MessageBoxButton.OK, MessageBoxImage.Information);
+        var dialog = new OpenFileDialog { Filter = "PV LabelStudio template (*.json)|*.json" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _document = _templateService.Load(dialog.FileName);
+            _selected = null;
+            WidthBox.Text = _document.WidthMm.ToString(CultureInfo.InvariantCulture);
+            HeightBox.Text = _document.HeightMm.ToString(CultureInfo.InvariantCulture);
+            ApplyDimensions(false);
+            RenderElements();
+            LoadSelectedProperties();
+            StatusText.Text = $"Opened {System.IO.Path.GetFileName(dialog.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not open template: {ex.Message}", "Open template", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void SaveTemplate_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog { Filter = "PV LabelStudio template (*.json)|*.json", FileName = "MyLabel.json" };
-        if (dialog.ShowDialog() == true)
-            MessageBox.Show("Template saving will be implemented in the template milestone.", "Not available yet", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-
-    private void ComingSoon_Click(object sender, RoutedEventArgs e)
-    {
-        MessageBox.Show("This design tool is planned for the next designer milestone.", "PV LabelStudio", MessageBoxButton.OK, MessageBoxImage.Information);
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _document.Name = System.IO.Path.GetFileNameWithoutExtension(dialog.FileName);
+            _templateService.Save(_document, dialog.FileName);
+            StatusText.Text = "Template saved";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not save template: {ex.Message}", "Save template", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }
