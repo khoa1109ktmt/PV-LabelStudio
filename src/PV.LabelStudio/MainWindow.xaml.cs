@@ -211,8 +211,8 @@ public partial class MainWindow : Window
     {
         if (!_isDragging || e.LeftButton != MouseButtonState.Pressed || _selected is null) return;
         var point = e.GetPosition(DesignCanvas);
-        _selected.Xmm = Math.Max(0, _elementStartX + (point.X - _dragStart.X) / DipPerMm);
-        _selected.Ymm = Math.Max(0, _elementStartY + (point.Y - _dragStart.Y) / DipPerMm);
+        _selected.Xmm = Math.Clamp(Math.Round((_elementStartX + (point.X - _dragStart.X) / DipPerMm) * 2) / 2, 0, Math.Max(0, _document.WidthMm - _selected.WidthMm));
+        _selected.Ymm = Math.Clamp(Math.Round((_elementStartY + (point.Y - _dragStart.Y) / DipPerMm) * 2) / 2, 0, Math.Max(0, _document.HeightMm - _selected.HeightMm));
         if (sender is FrameworkElement visual)
         {
             Canvas.SetLeft(visual, _selected.Xmm * DipPerMm);
@@ -247,6 +247,7 @@ public partial class MainWindow : Window
         ElementHeightBox.Text = item?.HeightMm.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
         FontSizeBox.Text = item?.FontSizePt.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
         BoldCheck.IsChecked = item?.Bold ?? false;
+        AlignmentCombo.SelectedValue = item?.Alignment ?? "Left";
         _loadingProperties = false;
     }
 
@@ -261,12 +262,13 @@ public partial class MainWindow : Window
             return;
         }
         _selected.Text = ElementTextBox.Text;
-        _selected.Xmm = Math.Clamp(x, 0, _document.WidthMm);
-        _selected.Ymm = Math.Clamp(y, 0, _document.HeightMm);
+        _selected.Xmm = Math.Clamp(x, 0, Math.Max(0, _document.WidthMm - 0.5));
+        _selected.Ymm = Math.Clamp(y, 0, Math.Max(0, _document.HeightMm - 0.5));
         _selected.WidthMm = Math.Min(width, _document.WidthMm - _selected.Xmm);
         _selected.HeightMm = Math.Min(height, _document.HeightMm - _selected.Ymm);
         _selected.FontSizePt = fontSize;
         _selected.Bold = BoldCheck.IsChecked == true;
+        _selected.Alignment = AlignmentCombo.SelectedValue?.ToString() ?? "Left";
         RenderElements();
         LoadSelectedProperties();
         StatusText.Text = "Element properties applied";
