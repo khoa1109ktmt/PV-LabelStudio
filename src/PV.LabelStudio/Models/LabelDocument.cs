@@ -2,10 +2,15 @@ namespace PV.LabelStudio.Models;
 
 public sealed class LabelDocument
 {
-    public string FormatVersion { get; set; } = "1.0";
+    public string FormatVersion { get; set; } = "1.1";
     public string Name { get; set; } = "My label";
-    public double WidthMm { get; set; } = 50;
-    public double HeightMm { get; set; } = 30;
+    // Size of one individual label, in millimeters.
+    public double WidthMm { get; set; } = 25;
+    public double HeightMm { get; set; } = 15;
+    public int Columns { get; set; } = 4;
+    public double GapMm { get; set; } = 0.5;
+    public double OuterMarginMm { get; set; } = 1;
+    public double CornerRadiusMm { get; set; } = 1.5;
     public double MarginTopMm { get; set; } = 1;
     public double MarginBottomMm { get; set; } = 1;
     public double MarginLeftMm { get; set; } = 1;
