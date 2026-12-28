@@ -60,7 +60,7 @@
      </DockPanel>
      <Border Grid.Row="1" Background="#191C22" CornerRadius="6" Margin="0,12" Padding="12">
       <Viewbox Stretch="Uniform">
-       <Canvas x:Name="DesignCanvas" Width="391.18" Height="64.25" Background="White" ClipToBounds="True"/>
+       <Canvas x:Name="DesignCanvas" Width="391.18" Height="64.25" Background="#DDE1E6" ClipToBounds="True"/>
       </Viewbox>
      </Border>
      <TextBlock Grid.Row="2" Text="Canvas shows the complete row at real proportions. Rounded label boundaries are shown for layout. Place text, barcode and QR elements within the four labels; print uses 100% scale." Foreground="#AAB1BC" FontSize="11" TextWrapping="Wrap"/>
