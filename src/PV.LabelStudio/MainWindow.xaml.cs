@@ -339,8 +339,10 @@ public partial class MainWindow : Window
 
     private void PrintLabel_Click(object sender, RoutedEventArgs e)
     {
+        var previousSelection = _selected;
         try
         {
+            _selected = null;
             RenderElements();
             var dialog = new PrintDialog();
             if (dialog.ShowDialog() != true) return;
@@ -350,11 +352,16 @@ public partial class MainWindow : Window
             dialog.PrintTicket.PageMediaSize = new PageMediaSize(pageWidth, pageHeight);
             dialog.PrintTicket.PageScalingFactor = 100;
             dialog.PrintVisual(DesignCanvas, $"PV LabelStudio - {_document.Name}");
-            StatusText.Text = "Print job sent. Check printer calibration and first label size.";
+            StatusText.Text = "Print job sent. Measure the first label and adjust printer/media calibration if needed.";
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Could not print label: {ex.Message}", "Print label", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _selected = previousSelection;
+            RenderElements();
         }
     }
 
