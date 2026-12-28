@@ -1,0 +1,38 @@
+name: Windows Build
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+  release:
+    types: [ published ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore PV-LabelStudio.sln
+      - name: Build
+        run: dotnet build PV-LabelStudio.sln --configuration Release --no-restore
+      - name: Publish self-contained Windows x64
+        run: dotnet publish src/PV.LabelStudio/PV.LabelStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/PV-LabelStudio-win-x64
+      - name: Upload portable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: PV-LabelStudio-win-x64
+          path: artifacts/PV-LabelStudio-win-x64/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach executable to GitHub Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/PV-LabelStudio-win-x64/PV.LabelStudio.exe
