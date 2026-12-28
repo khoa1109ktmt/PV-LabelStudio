@@ -19,11 +19,25 @@ The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented
 - Excel and CSV import
 - Batch label printing
 - Print preview, printer selection, and printer settings
-- Thermal printing through installed Windows printer drivers, starting with generic Citizen compatibility
+- Thermal printing profile for the Citizen CL-E321
 
-## Thermal printer approach
+## Confirmed printer: Citizen CL-E321
 
-The known printer brand is **Citizen**; the exact model has not yet been identified. The first version will use the Windows printer driver installed for the device instead of guessing a model-specific command language or DPI. Printer-specific calibration and media options will be implemented according to the capabilities exposed by the selected driver and verified hardware.
+The project is being tailored to the Citizen CL-E321 using manufacturer-published specifications:
+
+| Specification | CL-E321 |
+|---|---:|
+| Native print resolution | 203 dpi (8 dots/mm) |
+| Maximum print width | 104 mm |
+| Media width range | 25–118 mm |
+| Print methods | Direct thermal and thermal transfer |
+| Media sensing | Adjustable gap and reflective black mark |
+| Interfaces | USB, RS-232, Ethernet |
+| Printer emulations | Zebra ZPL2, Datamax DMX, Eltron EPL2 |
+
+Important: the maximum media width (118 mm) is not the printable width (104 mm). Label-stock gap length and label dimensions depend on the roll being used and must be configured/calibrated.
+
+The first printing implementation will use the installed Citizen Windows driver. An optional direct ZPL2/Datamax backend may be considered after validation with the actual printer configuration.
 
 ## Technology
 
@@ -36,7 +50,7 @@ The known printer brand is **Citizen**; the exact model has not yet been identif
 | Excel | ClosedXML |
 | Local database | SQLite |
 | Template format | System.Text.Json |
-| Printing | Windows printing APIs / printer drivers |
+| Printing | Windows printing APIs / Citizen driver |
 
 ## Repository layout
 
@@ -55,7 +69,7 @@ PV-LabelStudio/
 
 ## Development status
 
-The repository currently contains the initial project documentation and structure plan. The WPF solution and application code will be added in the next development step.
+The repository currently contains project documentation and the implementation plan. The WPF solution and application code will be added in the next development step.
 
 See [Development Plan](docs/DevelopmentPlan.md) and [Architecture](docs/Architecture.md).
 
@@ -68,7 +82,7 @@ Prerequisites for development:
 - .NET 8 SDK
 - Git (optional if using GitHub Desktop)
 
-The first milestone is to create and run the WPF .NET 8 application shell.
+The release goal is a Windows x64 self-contained package so end users can download and run the application without separately installing the .NET runtime.
 
 ## License
 
