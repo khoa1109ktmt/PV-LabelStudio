@@ -32,7 +32,18 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         PresetCombo.ItemsSource = _presetService.GetDefaults();
-        PresetCombo.SelectedIndex = 2;
+        PresetCombo.SelectedIndex = -1;
+        WidthBox.Text = "25";
+        HeightBox.Text = "15";
+        ColumnsBox.Text = "4";
+        GapBox.Text = "0.5";
+        MarginBox.Text = "1";
+        _document.WidthMm = 25;
+        _document.HeightMm = 15;
+        _document.Columns = 4;
+        _document.GapMm = 0.5;
+        _document.OuterMarginMm = 1;
+        ApplyDimensions(false);
     }
 
     private void PresetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -48,18 +59,30 @@ public partial class MainWindow : Window
     private void ApplyDimensions(bool showErrors)
     {
         if (!TryReadDimensions(out var width, out var height)) return;
-        if (!_printerProfile.IsPrintableWidth(width))
+        if (!int.TryParse(ColumnsBox.Text, out var columns) || columns < 1 || columns > 4 ||
+            !TryNumber(GapBox.Text, out var gap) || gap < 0 ||
+            !TryNumber(MarginBox.Text, out var margin) || margin < 0)
         {
-            if (showErrors) MessageBox.Show($"Printable width must be greater than 0 and no more than {_printerProfile.MaximumPrintWidthMm} mm for Citizen CL-E321.", "Invalid label width", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (showErrors) MessageBox.Show("Columns must be 1–4. Gap and outer margin must be zero or greater.", "Invalid layout", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var totalWidth = (double)(columns * width) + (columns - 1) * gap + 2 * margin;
+        var totalHeight = (double)height + 2 * margin;
+        if (!_printerProfile.IsPrintableWidth((decimal)totalWidth))
+        {
+            if (showErrors) MessageBox.Show($"The complete row is {totalWidth:0.##} mm wide, exceeding the Citizen CL-E321 104 mm print-width limit. Reduce the gap, margins, label width or columns.", "Layout too wide", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _document.WidthMm = (double)width;
         _document.HeightMm = (double)height;
-        DesignCanvas.Width = (double)width * DipPerMm;
-        DesignCanvas.Height = (double)height * DipPerMm;
-        CanvasSizeText.Text = $"{width:0.##} × {height:0.##} mm";
+        _document.Columns = columns;
+        _document.GapMm = gap;
+        _document.OuterMarginMm = margin;
+        DesignCanvas.Width = totalWidth * DipPerMm;
+        DesignCanvas.Height = totalHeight * DipPerMm;
+        CanvasSizeText.Text = $"{totalWidth:0.##} × {totalHeight:0.##} mm · {columns} labels";
         RenderElements();
-        StatusText.Text = $"Label size: {width:0.##} × {height:0.##} mm";
+        StatusText.Text = $"Roll layout: {columns} × {width:0.##} × {height:0.##} mm";
     }
 
     private bool TryReadDimensions(out decimal width, out decimal height)
@@ -74,7 +97,7 @@ public partial class MainWindow : Window
 
     private void AddText_Click(object sender, RoutedEventArgs e)
     {
-        var item = new LabelElement { Type = LabelElementType.Text, Text = "Double-click properties to edit", Xmm = 2, Ymm = 2, WidthMm = Math.Max(15, _document.WidthMm - 4), HeightMm = 7, FontSizePt = 10 };
+        var item = new LabelElement { Type = LabelElementType.Text, Text = "Double-click properties to edit", Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Max(8, _document.WidthMm - 4), HeightMm = 7, FontSizePt = 10 };
         _document.Elements.Add(item);
         RenderElements();
         SelectElement(item);
@@ -82,7 +105,7 @@ public partial class MainWindow : Window
 
     private void AddRectangle_Click(object sender, RoutedEventArgs e)
     {
-        var item = new LabelElement { Type = LabelElementType.Rectangle, Xmm = 2, Ymm = 2, WidthMm = Math.Min(20, _document.WidthMm - 4), HeightMm = Math.Min(10, _document.HeightMm - 4) };
+        var item = new LabelElement { Type = LabelElementType.Rectangle, Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Min(20, _document.WidthMm - 4), HeightMm = Math.Min(10, _document.HeightMm - 4) };
         _document.Elements.Add(item);
         RenderElements();
         SelectElement(item);
@@ -94,7 +117,7 @@ public partial class MainWindow : Window
 
     private void AddCodeElement(LabelElementType type, string value)
     {
-        var item = new LabelElement { Type = type, Text = value, Xmm = 2, Ymm = 2, WidthMm = Math.Min(type == LabelElementType.Barcode ? 36 : 18, _document.WidthMm - 4), HeightMm = Math.Min(type == LabelElementType.Barcode ? 12 : 18, _document.HeightMm - 4) };
+        var item = new LabelElement { Type = type, Text = value, Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Min(type == LabelElementType.Barcode ? 20 : 10, _document.WidthMm - 4), HeightMm = Math.Min(type == LabelElementType.Barcode ? 12 : 18, _document.HeightMm - 4) };
         _document.Elements.Add(item);
         RenderElements();
         SelectElement(item);
@@ -102,7 +125,7 @@ public partial class MainWindow : Window
 
     private void AddLine_Click(object sender, RoutedEventArgs e)
     {
-        var item = new LabelElement { Type = LabelElementType.Line, Xmm = 2, Ymm = 2, WidthMm = Math.Max(10, _document.WidthMm - 4), HeightMm = 0.5, StrokeWidth = 0.25 };
+        var item = new LabelElement { Type = LabelElementType.Line, Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Max(8, _document.WidthMm - 4), HeightMm = 0.5, StrokeWidth = 0.25 };
         _document.Elements.Add(item);
         RenderElements();
         SelectElement(item);
@@ -111,6 +134,23 @@ public partial class MainWindow : Window
     private void RenderElements()
     {
         DesignCanvas.Children.Clear();
+        var radius = _document.CornerRadiusMm * DipPerMm;
+        for (var i = 0; i < _document.Columns; i++)
+        {
+            var label = new Border
+            {
+                Width = _document.WidthMm * DipPerMm,
+                Height = _document.HeightMm * DipPerMm,
+                CornerRadius = new CornerRadius(radius),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(180, 185, 192)),
+                BorderThickness = new Thickness(Math.Max(0.5, 0.18 * DipPerMm)),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(label, (_document.OuterMarginMm + i * (_document.WidthMm + _document.GapMm)) * DipPerMm);
+            Canvas.SetTop(label, _document.OuterMarginMm * DipPerMm);
+            DesignCanvas.Children.Add(label);
+        }
         foreach (var item in _document.Elements)
         {
             FrameworkElement visual;
@@ -211,8 +251,8 @@ public partial class MainWindow : Window
     {
         if (!_isDragging || e.LeftButton != MouseButtonState.Pressed || _selected is null) return;
         var point = e.GetPosition(DesignCanvas);
-        _selected.Xmm = Math.Clamp(Math.Round((_elementStartX + (point.X - _dragStart.X) / DipPerMm) * 2) / 2, 0, Math.Max(0, _document.WidthMm - _selected.WidthMm));
-        _selected.Ymm = Math.Clamp(Math.Round((_elementStartY + (point.Y - _dragStart.Y) / DipPerMm) * 2) / 2, 0, Math.Max(0, _document.HeightMm - _selected.HeightMm));
+        _selected.Xmm = Math.Clamp(Math.Round((_elementStartX + (point.X - _dragStart.X) / DipPerMm) * 2) / 2, 0, Math.Max(0, (DesignCanvas.Width / DipPerMm) - _selected.WidthMm));
+        _selected.Ymm = Math.Clamp(Math.Round((_elementStartY + (point.Y - _dragStart.Y) / DipPerMm) * 2) / 2, 0, Math.Max(0, (DesignCanvas.Height / DipPerMm) - _selected.HeightMm));
         if (sender is FrameworkElement visual)
         {
             Canvas.SetLeft(visual, _selected.Xmm * DipPerMm);
@@ -262,8 +302,8 @@ public partial class MainWindow : Window
             return;
         }
         _selected.Text = ElementTextBox.Text;
-        _selected.Xmm = Math.Clamp(x, 0, Math.Max(0, _document.WidthMm - 0.5));
-        _selected.Ymm = Math.Clamp(y, 0, Math.Max(0, _document.HeightMm - 0.5));
+        _selected.Xmm = Math.Clamp(x, 0, Math.Max(0, DesignCanvas.Width / DipPerMm - 0.5));
+        _selected.Ymm = Math.Clamp(y, 0, Math.Max(0, DesignCanvas.Height / DipPerMm - 0.5));
         _selected.WidthMm = Math.Min(width, _document.WidthMm - _selected.Xmm);
         _selected.HeightMm = Math.Min(height, _document.HeightMm - _selected.Ymm);
         _selected.FontSizePt = fontSize;
@@ -283,8 +323,8 @@ public partial class MainWindow : Window
         var copy = new LabelElement
         {
             Type = _selected.Type, Text = _selected.Text,
-            Xmm = Math.Min(_document.WidthMm - _selected.WidthMm, _selected.Xmm + 2),
-            Ymm = Math.Min(_document.HeightMm - _selected.HeightMm, _selected.Ymm + 2),
+            Xmm = Math.Min(DesignCanvas.Width / DipPerMm - _selected.WidthMm, _selected.Xmm + 2),
+            Ymm = Math.Min(DesignCanvas.Height / DipPerMm - _selected.HeightMm, _selected.Ymm + 2),
             WidthMm = _selected.WidthMm, HeightMm = _selected.HeightMm,
             FontSizePt = _selected.FontSizePt, Bold = _selected.Bold,
             Alignment = _selected.Alignment, StrokeWidth = _selected.StrokeWidth
@@ -305,15 +345,18 @@ public partial class MainWindow : Window
 
     private void NewLabel_Click(object sender, RoutedEventArgs e)
     {
-        _document = new LabelDocument();
+        _document = new LabelDocument { WidthMm = 25, HeightMm = 15, Columns = 4, GapMm = 0.5, OuterMarginMm = 1 };
         _selected = null;
-        PresetCombo.SelectedIndex = 2;
-        WidthBox.Text = "50";
-        HeightBox.Text = "30";
+        PresetCombo.SelectedIndex = -1;
+        WidthBox.Text = "25";
+        HeightBox.Text = "15";
+        ColumnsBox.Text = "4";
+        GapBox.Text = "0.5";
+        MarginBox.Text = "1";
         ApplyDimensions(false);
         RenderElements();
         LoadSelectedProperties();
-        StatusText.Text = "New 50 × 30 mm label";
+        StatusText.Text = "New four-up 25 × 15 mm roll";
     }
 
     private void OpenTemplate_Click(object sender, RoutedEventArgs e)
@@ -326,6 +369,9 @@ public partial class MainWindow : Window
             _selected = null;
             WidthBox.Text = _document.WidthMm.ToString(CultureInfo.InvariantCulture);
             HeightBox.Text = _document.HeightMm.ToString(CultureInfo.InvariantCulture);
+            ColumnsBox.Text = _document.Columns.ToString(CultureInfo.InvariantCulture);
+            GapBox.Text = _document.GapMm.ToString(CultureInfo.InvariantCulture);
+            MarginBox.Text = _document.OuterMarginMm.ToString(CultureInfo.InvariantCulture);
             ApplyDimensions(false);
             RenderElements();
             LoadSelectedProperties();
@@ -346,13 +392,13 @@ public partial class MainWindow : Window
             RenderElements();
             var dialog = new PrintDialog();
             if (dialog.ShowDialog() != true) return;
-            var pageWidth = _document.WidthMm * DipPerMm;
-            var pageHeight = _document.HeightMm * DipPerMm;
+            var pageWidth = DesignCanvas.Width;
+            var pageHeight = DesignCanvas.Height;
             dialog.PrintTicket ??= new PrintTicket();
             dialog.PrintTicket.PageMediaSize = new PageMediaSize(pageWidth, pageHeight);
             dialog.PrintTicket.PageScalingFactor = 100;
             dialog.PrintVisual(DesignCanvas, $"PV LabelStudio - {_document.Name}");
-            StatusText.Text = "Print job sent. Measure the first label and adjust printer/media calibration if needed.";
+            StatusText.Text = "Four-up print job sent. Verify the first row dimensions and feed alignment before batch printing.";
         }
         catch (Exception ex)
         {
@@ -365,7 +411,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SaveTemplate_Click(object sender, RoutedEventArgs e)
+    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;\n\n    private void MaximizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;\n\n    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();\n\n    private void SaveTemplate_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog { Filter = "PV LabelStudio template (*.json)|*.json", FileName = "MyLabel.json" };
         if (dialog.ShowDialog() != true) return;
