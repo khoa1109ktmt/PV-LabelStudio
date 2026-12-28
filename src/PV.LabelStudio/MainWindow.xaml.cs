@@ -481,6 +481,53 @@ public partial class MainWindow : Window
 
     private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
 
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        var updateButton = sender as Button;
+        if (updateButton is not null) updateButton.IsEnabled = false;
+        try
+        {
+            StatusText.Text = "Checking GitHub for updates...";
+            var updater = new GitHubUpdateService();
+            var currentVersion = updater.GetCurrentVersion();
+            AppVersionText.Text = $"v{currentVersion}";
+            var update = await updater.CheckForUpdateAsync();
+
+            if (update is null)
+            {
+                StatusText.Text = "You are using the latest version.";
+                MessageBox.Show($"PV LabelStudio v{currentVersion} is already up to date.", "No updates available", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var answer = MessageBox.Show(
+                $"A new version is available: v{update.Version}\\nCurrent version: v{currentVersion}\\n\\nUpdate now? The app will close and restart automatically.",
+                "PV LabelStudio update",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (answer != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Update postponed.";
+                return;
+            }
+
+            StatusText.Text = "Downloading update...";
+            await updater.DownloadAndStartUpdateAsync(update);
+            StatusText.Text = "Restarting to install update...";
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Update check failed.";
+            MessageBox.Show($"Could not update PV LabelStudio.\\n\\n{ex.Message}\\n\\nPlease check your internet connection or visit the GitHub Releases page.", "Update failed", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            if (updateButton is not null) updateButton.IsEnabled = true;
+        }
+    }
+
     private void SaveTemplate_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog { Filter = "PV LabelStudio template (*.json)|*.json", FileName = "MyLabel.json" };
