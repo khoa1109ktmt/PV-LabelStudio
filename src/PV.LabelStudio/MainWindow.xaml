@@ -1,7 +1,7 @@
 <Window x:Class="PV.LabelStudio.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="PV LabelStudio" Height="820" Width="1380" MinHeight="680" MinWidth="1100"
+ Title="PV LabelStudio" Height="850" Width="1420" MinHeight="700" MinWidth="1120"
  WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}">
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
@@ -16,7 +16,10 @@
      <Button Content="New label" Click="NewLabel_Click" Background="#E87524"/>
      <Button Content="Open template" Click="OpenTemplate_Click"/>
      <Button Content="Save template" Click="SaveTemplate_Click"/>
-     <Button Content="Print label" Click="PrintLabel_Click" Background="#E87524"/>
+     <Button Content="Print labels" Click="PrintLabel_Click" Background="#E87524"/>
+     <Button Content="—" Width="34" Click="MinimizeWindow_Click" ToolTip="Minimize"/>
+     <Button Content="□" Width="34" Click="MaximizeWindow_Click" ToolTip="Maximize / restore"/>
+     <Button Content="✕" Width="34" Click="CloseWindow_Click" ToolTip="Close"/>
     </StackPanel>
    </DockPanel>
   </Border>
@@ -25,20 +28,26 @@
    <Border Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="12" Margin="0,0,10,0">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
-      <TextBlock Text="LABEL SIZE" Foreground="#E87524" FontWeight="Bold" Margin="3,3,3,10"/>
+      <TextBlock Text="LABEL FORMAT" Foreground="#E87524" FontWeight="Bold" Margin="3,3,3,10"/>
       <TextBlock Text="Preset" Foreground="#D8DCE2"/>
       <ComboBox x:Name="PresetCombo" DisplayMemberPath="Name" SelectionChanged="PresetCombo_SelectionChanged"/>
-      <TextBlock Text="Width (mm)" Foreground="#D8DCE2" Margin="3,10,3,0"/>
-      <TextBox x:Name="WidthBox" Text="50"/>
-      <TextBlock Text="Height (mm)" Foreground="#D8DCE2" Margin="3,5,3,0"/>
-      <TextBox x:Name="HeightBox" Text="30"/>
-      <Button Content="Apply dimensions" Click="ApplyDimensions_Click" Background="#E87524" Margin="3,10,3,16"/>
+      <TextBlock Text="One label width (mm)" Foreground="#D8DCE2" Margin="3,10,3,0"/>
+      <TextBox x:Name="WidthBox" Text="25"/>
+      <TextBlock Text="One label height (mm)" Foreground="#D8DCE2" Margin="3,5,3,0"/>
+      <TextBox x:Name="HeightBox" Text="15"/>
+      <TextBlock Text="Labels per row" Foreground="#D8DCE2" Margin="3,5,3,0"/>
+      <TextBox x:Name="ColumnsBox" Text="4"/>
+      <TextBlock Text="Gap between labels (mm)" Foreground="#D8DCE2" Margin="3,5,3,0"/>
+      <TextBox x:Name="GapBox" Text="0.5"/>
+      <TextBlock Text="Outer margin (mm)" Foreground="#D8DCE2" Margin="3,5,3,0"/>
+      <TextBox x:Name="MarginBox" Text="1"/>
+      <Button Content="Apply layout" Click="ApplyDimensions_Click" Background="#E87524" Margin="3,10,3,16"/>
       <Separator Background="#454C57"/>
       <TextBlock Text="PRINTER PROFILE" Foreground="#E87524" FontWeight="Bold" Margin="3,13,3,7"/>
       <TextBlock Text="Citizen CL-E321" Foreground="White" FontWeight="SemiBold" Margin="3"/>
       <TextBlock Text="203 DPI · 8 dots/mm" Foreground="#AAB1BC" Margin="3"/>
       <TextBlock Text="Maximum print width: 104 mm" Foreground="#AAB1BC" TextWrapping="Wrap" Margin="3"/>
-      <TextBlock Text="Select the Citizen driver in Print. Use actual-size / 100% output; calibrate media before production." Foreground="#E8B58E" TextWrapping="Wrap" Margin="3,8,3,3" FontSize="11"/>
+      <TextBlock Text="Four-up 25 × 15 mm default: 103.5 mm total width. Confirm the actual roll, gap and printer calibration before production." Foreground="#E8B58E" TextWrapping="Wrap" Margin="3,8,3,3" FontSize="11"/>
      </StackPanel>
     </ScrollViewer>
    </Border>
@@ -46,15 +55,15 @@
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <DockPanel>
-      <TextBlock Text="DESIGN CANVAS" Foreground="White" FontWeight="Bold"/>
-      <TextBlock x:Name="CanvasSizeText" Text="50 × 30 mm" Foreground="#AAB1BC" DockPanel.Dock="Right"/>
+      <TextBlock Text="DESIGN CANVAS · 4-UP ROLL" Foreground="White" FontWeight="Bold"/>
+      <TextBlock x:Name="CanvasSizeText" Text="103.5 × 17 mm" Foreground="#AAB1BC" DockPanel.Dock="Right"/>
      </DockPanel>
      <Border Grid.Row="1" Background="#191C22" CornerRadius="6" Margin="0,12" Padding="12">
       <Viewbox Stretch="Uniform">
-       <Canvas x:Name="DesignCanvas" Width="500" Height="300" Background="White" ClipToBounds="True"/>
+       <Canvas x:Name="DesignCanvas" Width="391.18" Height="64.25" Background="White" ClipToBounds="True"/>
       </Viewbox>
      </Border>
-     <TextBlock Grid.Row="2" Text="Select an object on the label to edit it. Drag objects to reposition them. Measurements are stored in millimeters." Foreground="#AAB1BC" FontSize="11" TextWrapping="Wrap"/>
+     <TextBlock Grid.Row="2" Text="Canvas shows the complete row at real proportions. Rounded label boundaries are shown for layout. Place text, barcode and QR elements within the four labels; print uses 100% scale." Foreground="#AAB1BC" FontSize="11" TextWrapping="Wrap"/>
     </Grid>
    </Border>
    <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="12">
@@ -70,7 +79,7 @@
       <Button Content="Delete selected" HorizontalContentAlignment="Left" Click="Delete_Click"/>
       <Separator Background="#454C57" Margin="3,12"/>
       <TextBlock Text="PROPERTIES" Foreground="#E87524" FontWeight="Bold" Margin="3,3,3,8"/>
-      <TextBlock Text="Text" Foreground="#D8DCE2"/><TextBox x:Name="ElementTextBox"/>
+      <TextBlock Text="Text / barcode data" Foreground="#D8DCE2"/><TextBox x:Name="ElementTextBox"/>
       <UniformGrid Columns="2">
        <StackPanel><TextBlock Text="X (mm)" Foreground="#D8DCE2"/><TextBox x:Name="XBox"/></StackPanel>
        <StackPanel><TextBlock Text="Y (mm)" Foreground="#D8DCE2"/><TextBox x:Name="YBox"/></StackPanel>
@@ -82,14 +91,14 @@
       <ComboBox x:Name="AlignmentCombo" SelectedValuePath="Content"><ComboBoxItem Content="Left"/><ComboBoxItem Content="Center"/><ComboBoxItem Content="Right"/></ComboBox>
       <CheckBox x:Name="BoldCheck" Content="Bold" Foreground="#D8DCE2" Margin="5,7"/>
       <Button Content="Apply properties" Click="ApplyElementProperties_Click" Background="#E87524" Margin="3,10"/>
-      <TextBlock Text="Barcode: Code 128. QR: standard QR code. Change the content in Text. Image/logo insertion is deferred." Foreground="#AAB1BC" TextWrapping="Wrap" Margin="3,12,3,3" FontSize="11"/>
+      <TextBlock Text="Barcode: Code 128. QR: standard QR code. Change the content in Text. Image/logo insertion is planned for a later version." Foreground="#AAB1BC" TextWrapping="Wrap" Margin="3,12,3,3" FontSize="11"/>
      </StackPanel>
     </ScrollViewer>
    </Border>
   </Grid>
   <Border Grid.Row="2" Background="#20242B">
    <DockPanel Margin="12,0">
-    <TextBlock Text="PV LabelStudio · Designer preview" Foreground="#AAB1BC" VerticalAlignment="Center"/>
+    <TextBlock Text="PV LabelStudio · Four-label roll designer" Foreground="#AAB1BC" VerticalAlignment="Center"/>
     <TextBlock x:Name="StatusText" Text="Ready" Foreground="#AAB1BC" VerticalAlignment="Center" DockPanel.Dock="Right"/>
    </DockPanel>
   </Border>
