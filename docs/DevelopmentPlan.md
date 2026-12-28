@@ -37,17 +37,19 @@
 - [ ] Excel import using ClosedXML
 - [ ] Map product fields to label elements
 
-## Milestone 6: Thermal printing
-- [ ] Enumerate installed Windows printers, including available Citizen drivers
-- [ ] Read printer-reported DPI and printable capabilities where available
-- [ ] Configure label width, height, orientation, and supported media settings
-- [ ] Add print preview with physical-size awareness
-- [ ] Add one-label test print
-- [ ] Add horizontal/vertical print offset calibration
-- [ ] Print one label without unintended scaling
-- [ ] Batch printing from product data
-- [ ] Test gap/continuous media behavior when supported by the selected driver
-- [ ] Verify output on the user's actual Citizen printer model
+## Milestone 6: Citizen CL-E321 printing
+- [ ] Detect/select the installed Citizen CL-E321 Windows printer queue
+- [ ] Use the documented 203 dpi (8 dots/mm) printer profile
+- [ ] Enforce 104 mm maximum printable width separately from media width
+- [ ] Configure custom label width/height and orientation
+- [ ] Support gap/die-cut, reflective black-mark, and continuous stock options when the driver exposes them
+- [ ] Add physical-size-aware print preview and explicit 100% scale
+- [ ] Add one-label test print and feed/calibration workflow
+- [ ] Add horizontal/vertical offset calibration
+- [ ] Render barcodes and images appropriately for monochrome thermal output
+- [ ] Add batch printing from product data
+- [ ] Test with the user's actual label stock and CL-E321 driver
+- [ ] Consider optional ZPL2/Datamax backend only after real-device validation
 
 ## Milestone 7: Packaging and release
 - [ ] Add application settings and error logging
@@ -57,9 +59,17 @@
 - [ ] Write user documentation
 - [ ] Test on a clean Windows machine
 
-## Printer-specific note
+## Confirmed printer profile
 
-The known printer brand is Citizen; the exact model is currently unknown. Implement generic Windows-driver printing first. Do not assume DPI, media sensor type, gap size, or printer command language until the model and driver are identified.
+- Model: Citizen CL-E321
+- Native resolution: 203 dpi (8 dots/mm)
+- Maximum print width: 104 mm
+- Media width range: 25–118 mm
+- Media sensing: adjustable gap and reflective black mark
+- Print methods: direct thermal and thermal transfer
+- Emulations listed by manufacturer: Zebra ZPL2, Datamax DMX, Eltron EPL2
+
+Media gap length and actual label dimensions depend on the label roll being used; they must be configured/calibrated rather than guessed.
 
 ## Development rule
 
