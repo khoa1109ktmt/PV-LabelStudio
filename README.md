@@ -1,29 +1,20 @@
 # PV LabelStudio
 
-**PV LabelStudio** is a Windows desktop application for designing product labels and printing them on thermal label printers.
+PV LabelStudio is a Windows desktop application for designing product labels and printing them on thermal label printers. It is built with C#, WPF, and .NET 8.
 
-The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented architecture.
+## Current development build
 
-## Planned features
+The first WPF application shell has been added to the repository. It currently provides:
+- Main desktop window and initial designer layout
+- Common editable label-size presets
+- Custom width and height entry in millimeters
+- Initial Citizen CL-E321 printer profile constants (203 DPI and 104 mm maximum print width)
+- Illustrative label canvas preview
+- GitHub Actions workflow for Windows x64 build and self-contained publish
 
-- Visual label designer with drag-and-drop elements
-- Common editable label-size presets and custom width/height in millimeters
-- Adjustable top, bottom, left, and right margins
-- Precise element positions and spacing in millimeters
-- Import and place product images and logos (PNG, JPG, JPEG)
-- Text, images/logos, and basic shapes
-- 1D barcodes: Code 128, EAN-13, UPC-A
-- QR code generation
-- Save, open, and reuse label templates
-- Product data management
-- Excel and CSV import
-- Batch label printing
-- Print preview, printer selection, and printer settings
-- Thermal printing profile for the Citizen CL-E321
+**Important:** This is an early development shell, not a finished label-printing product. Text/image/barcode editing, real template serialization, printer-driver integration, print calibration, and physical printing are not implemented yet. The canvas is illustrative only and must not be used as a print-accurate preview.
 
 ## Common label-size presets
-
-The designer will include these editable starting sizes:
 
 | Preset | Width × height | Typical use |
 |---|---:|---|
@@ -35,70 +26,48 @@ The designer will include these editable starting sizes:
 | Wide product | 70 × 50 mm | Larger product descriptions |
 | Shipping | 100 × 150 mm | Parcel and courier labels |
 
-These are common starting points only. Users can change every size, create custom presets, and set the actual label-roll gap/black-mark parameters for their media.
+All preset dimensions are editable. Users will be able to save custom sizes in a later milestone.
 
 ## Confirmed printer: Citizen CL-E321
 
-The project is being tailored to the Citizen CL-E321 using manufacturer-published specifications:
-
-| Specification | CL-E321 |
+| Specification | Value |
 |---|---:|
-| Native print resolution | 203 dpi (8 dots/mm) |
+| Native resolution | 203 dpi (8 dots/mm) |
 | Maximum print width | 104 mm |
 | Media width range | 25–118 mm |
-| Print methods | Direct thermal and thermal transfer |
 | Media sensing | Adjustable gap and reflective black mark |
-| Interfaces | USB, RS-232, Ethernet |
-| Printer emulations | Zebra ZPL2, Datamax DMX, Eltron EPL2 |
+| Print methods | Direct thermal and thermal transfer |
 
-Important: the maximum media width (118 mm) is not the printable width (104 mm). Label-stock gap length and label dimensions depend on the roll being used and must be configured/calibrated.
-
-The first printing implementation will use the installed Citizen Windows driver. An optional direct ZPL2/Datamax backend may be considered after validation with the actual printer configuration.
+The application will initially use the installed Citizen Windows driver. Actual media size, gap, black-mark position, and calibration must be configured for the label roll being used. Media width is not the same as printable width.
 
 ## Technology
 
-| Area | Technology |
-|---|---|
-| Desktop UI | WPF, .NET 8 |
-| Language | C# |
-| Architecture | MVVM |
-| Barcode / QR | ZXing.Net |
-| Excel | ClosedXML |
-| Local database | SQLite |
-| Template format | System.Text.Json |
-| Printing | Windows printing APIs / Citizen driver |
+- WPF / .NET 8 / C#
+- MVVM-oriented architecture
+- ZXing.Net planned for barcode and QR generation
+- ClosedXML planned for Excel import
+- SQLite planned for local product data
+- System.Text.Json planned for template files
+- Windows printing APIs and Citizen driver planned for printing
 
-## Repository layout
+## Repository structure
 
-```text
-PV-LabelStudio/
-├── src/
-│   └── PV.LabelStudio/
-├── tests/
-│   └── PV.LabelStudio.Tests/
-├── docs/
-│   ├── Architecture.md
-│   └── DevelopmentPlan.md
-├── .gitignore
-└── README.md
-```
+- src/PV.LabelStudio — WPF application
+- tests/PV.LabelStudio.Tests — planned automated tests
+- docs — architecture, development plan, and getting-started notes
+- .github/workflows/windows-build.yml — Windows build and publish workflow
 
-## Development status
+## Build and release
 
-The repository currently contains project documentation and the implementation plan. The WPF solution and application code will be added in the next development step.
+GitHub Actions builds the app on Windows and publishes a self-contained win-x64 executable. A workflow artifact is uploaded for successful builds. A GitHub Release will receive the executable when a release is published.
 
-See [Development Plan](docs/DevelopmentPlan.md) and [Architecture](docs/Architecture.md).
+The executable has not yet been verified until the Windows Actions workflow completes successfully. Check the Actions tab before treating an artifact as a usable build.
 
-## Getting started
+## Documentation
 
-Prerequisites for development:
-
-- Windows 10 or Windows 11
-- Visual Studio 2022
-- .NET 8 SDK
-- Git (optional if using GitHub Desktop)
-
-The release goal is a Windows x64 self-contained package so end users can download and run the application without separately installing the .NET runtime.
+- [Architecture](docs/Architecture.md)
+- [Development Plan](docs/DevelopmentPlan.md)
+- [Getting Started](docs/GettingStarted.md)
 
 ## License
 
