@@ -8,8 +8,9 @@
 
 ## Milestone 2: Label designer foundation
 - [ ] Create the design canvas
+- [ ] Add common editable label-size presets
 - [ ] Add custom label width and height settings in millimeters
-- [ ] Add reusable label-size presets
+- [ ] Allow users to save their own size presets
 - [ ] Render a basic text element
 - [ ] Select, move, and resize elements
 - [ ] Add precise X/Y/width/height properties in millimeters
@@ -69,7 +70,17 @@
 - Print methods: direct thermal and thermal transfer
 - Emulations listed by manufacturer: Zebra ZPL2, Datamax DMX, Eltron EPL2
 
-Media gap length and actual label dimensions depend on the label roll being used; they must be configured/calibrated rather than guessed.
+## Default editable label presets
+
+- 30 × 20 mm — small product / price label
+- 40 × 30 mm — compact product label
+- 50 × 30 mm — general-purpose product label
+- 50 × 40 mm — product details and barcode
+- 60 × 40 mm — medium product / stock label
+- 70 × 50 mm — wide product label
+- 100 × 150 mm — shipping / courier label
+
+These are starter presets, not fixed formats. All dimensions can be edited. Actual media gap, black-mark position, and label stock settings must be set for the roll in use.
 
 ## Development rule
 
