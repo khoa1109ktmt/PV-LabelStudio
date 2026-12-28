@@ -8,20 +8,25 @@
 
 ## Milestone 2: Label designer foundation
 - [ ] Create the design canvas
-- [ ] Add label width and height settings in millimeters
+- [ ] Add custom label width and height settings in millimeters
+- [ ] Add reusable label-size presets
 - [ ] Render a basic text element
-- [ ] Select and move elements
-- [ ] Add resize handles and alignment helpers
+- [ ] Select, move, and resize elements
+- [ ] Add precise X/Y/width/height properties in millimeters
+- [ ] Add top, bottom, left, and right margin settings
+- [ ] Add element spacing, alignment, and optional grid/snap helpers
+- [ ] Warn when an element extends beyond the label boundary
 
 ## Milestone 3: Templates
 - [ ] Define label and element models
 - [ ] Save templates as JSON
 - [ ] Open and validate templates
-- [ ] Add common label-size presets
+- [ ] Persist custom sizes, margins, spacing, and element positions
 
 ## Milestone 4: Design elements
 - [ ] Text
-- [ ] Images and logos
+- [ ] Import and place PNG/JPG/JPEG images and logos
+- [ ] Resize images while preserving aspect ratio
 - [ ] Basic shapes and lines
 - [ ] Code 128, EAN-13, and UPC-A barcodes
 - [ ] QR codes
@@ -32,19 +37,29 @@
 - [ ] Excel import using ClosedXML
 - [ ] Map product fields to label elements
 
-## Milestone 6: Printing
-- [ ] Print preview
-- [ ] Enumerate installed printers
-- [ ] Configure label/page dimensions
-- [ ] Print one label
+## Milestone 6: Thermal printing
+- [ ] Enumerate installed Windows printers, including available Citizen drivers
+- [ ] Read printer-reported DPI and printable capabilities where available
+- [ ] Configure label width, height, orientation, and supported media settings
+- [ ] Add print preview with physical-size awareness
+- [ ] Add one-label test print
+- [ ] Add horizontal/vertical print offset calibration
+- [ ] Print one label without unintended scaling
 - [ ] Batch printing from product data
-- [ ] Test with real thermal printer hardware
+- [ ] Test gap/continuous media behavior when supported by the selected driver
+- [ ] Verify output on the user's actual Citizen printer model
 
 ## Milestone 7: Packaging and release
 - [ ] Add application settings and error logging
-- [ ] Prepare installer or publish package
+- [ ] Configure GitHub Actions to publish a Windows x64 self-contained build
+- [ ] Prepare installer or portable publish package
+- [ ] Publish tested release assets for download
 - [ ] Write user documentation
 - [ ] Test on a clean Windows machine
+
+## Printer-specific note
+
+The known printer brand is Citizen; the exact model is currently unknown. Implement generic Windows-driver printing first. Do not assume DPI, media sensor type, gap size, or printer command language until the model and driver are identified.
 
 ## Development rule
 
