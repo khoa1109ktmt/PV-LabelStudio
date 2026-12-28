@@ -1,81 +1,71 @@
 # PV LabelStudio – Development Plan
 
 ## Milestone 1: WPF application foundation
-- [x] Create the Visual Studio solution and WPF .NET 8 project
+- [x] Create Visual Studio solution and WPF .NET 8 project
 - [x] Add application entry point and main window
-- [x] Add common label-size presets
-- [x] Add custom width and height fields in millimeters
-- [x] Add initial Citizen CL-E321 profile constants
+- [x] Add common label-size presets and editable dimensions
+- [x] Add Citizen CL-E321 profile constants
 - [x] Add Windows x64 GitHub Actions build and publish workflow
-- [ ] Confirm a successful Windows Actions build and fix any build errors
+- [x] Verify successful Windows Actions build and self-contained artifact
 
-## Milestone 2: Label designer engine
-- [ ] Implement an actual design canvas and element collection
-- [ ] Add text elements with font, size, alignment, and rotation
-- [ ] Add image/logo import, resize, and aspect-ratio preservation
-- [ ] Add barcode and QR elements
-- [ ] Add lines and basic shapes
-- [ ] Select, move, resize, duplicate, and delete elements
-- [ ] Add exact X/Y/width/height and margins in millimeters
-- [ ] Add spacing, alignment guides, grid, and snapping
-- [ ] Warn when elements extend outside the label boundary
+## Milestone 2: Core label designer
+- [x] Create label document and element models
+- [x] Add interactive design canvas using physical millimeter coordinates
+- [x] Add text, rectangle, and line elements
+- [x] Select and drag elements on the canvas
+- [x] Edit element text, X/Y, width/height, font size, and bold style
+- [x] Duplicate and delete selected elements
+- [ ] Add barcode and QR Code elements
+- [ ] Add alignment, snapping, and out-of-bounds visual warnings
+- [ ] Add font family, text alignment, rotation, and line style controls
 
 ## Milestone 3: Templates
-- [ ] Define label and element models
-- [ ] Save templates as JSON
-- [ ] Open and validate templates
-- [ ] Persist dimensions, margins, element positions, and image references
+- [x] Save templates as JSON
+- [x] Open and validate JSON templates
+- [x] Persist label dimensions and element positions/properties
+- [ ] Add template thumbnails and recent files
 
 ## Milestone 4: Product data
 - [ ] Product model and SQLite storage
 - [ ] CSV import
-- [ ] Excel import using ClosedXML
+- [ ] Excel import
 - [ ] Map product fields to label elements
-- [ ] Preview a label using a selected product record
+- [ ] Preview labels from product records
 
 ## Milestone 5: Citizen CL-E321 printing
-- [ ] Detect/select the installed Citizen CL-E321 Windows printer queue
+- [ ] Detect/select installed Citizen CL-E321 Windows printer queue
 - [ ] Read driver capabilities and printer resolution
-- [ ] Use 203 dpi (8 dots/mm) when confirmed by the device/driver
-- [ ] Enforce 104 mm maximum printable width separately from media width
-- [ ] Configure label size, orientation, gap/die-cut, black-mark, or continuous media as supported
+- [ ] Configure label size and gap/black-mark media mode
 - [ ] Add physical-size-aware print preview and explicit 100% scale
 - [ ] Add one-label test print and feed/calibration workflow
 - [ ] Add horizontal/vertical offset calibration
-- [ ] Render barcodes and images for monochrome thermal output
 - [ ] Add batch printing and print queue handling
-- [ ] Verify on the actual CL-E321 and label stock
+- [ ] Verify on actual CL-E321 and label stock
 
 ## Milestone 6: Packaging and release
-- [x] Add initial Windows x64 self-contained publish workflow
-- [ ] Verify workflow build and published artifact
-- [ ] Add versioning and application settings
-- [ ] Add logging and crash-safe error reporting
-- [ ] Prepare installer or portable package
+- [x] Add Windows x64 self-contained publish workflow
+- [x] Verify initial published artifact
+- [ ] Rebuild after each feature milestone and fix errors
+- [ ] Add versioning, settings, logging, and crash-safe reporting
 - [ ] Publish tested executable to GitHub Releases
-- [ ] Write user documentation and test on a clean Windows PC
+- [ ] Test on a clean Windows PC
 
-## Common editable starter presets
+## Common editable presets
+- 30 × 20 mm — small product / price
+- 40 × 30 mm — compact product
+- 50 × 30 mm — general-purpose product
+- 50 × 40 mm — product + barcode
+- 60 × 40 mm — medium product / stock
+- 70 × 50 mm — wide product
+- 100 × 150 mm — shipping / courier
 
-- 30 × 20 mm — small product / price label
-- 40 × 30 mm — compact product label
-- 50 × 30 mm — general-purpose product label (initial default)
-- 50 × 40 mm — product details and barcode
-- 60 × 40 mm — medium product / stock label
-- 70 × 50 mm — wide product label
-- 100 × 150 mm — shipping / courier label
-
-All presets are editable. Label media gap and black-mark positions depend on the actual stock and must be configured or calibrated.
-
-## Confirmed printer profile
-
-- Model: Citizen CL-E321
-- Native resolution: 203 dpi (8 dots/mm)
+## Printer profile
+- Citizen CL-E321
+- 203 dpi (8 dots/mm)
 - Maximum print width: 104 mm
 - Media width range: 25–118 mm
-- Media sensing: adjustable gap and reflective black mark
-- Print methods: direct thermal and thermal transfer
+- Adjustable gap and reflective black-mark sensing
+- Direct thermal and thermal transfer
 
-## Development rule
-
-Complete and test one milestone at a time. A GitHub commit is not a successful build; check the Windows Actions result and fix issues before proceeding.
+## Scope note
+Image and logo insertion are intentionally deferred from the current version. Focus first on text, shapes, barcode/QR, templates, and reliable printing.
