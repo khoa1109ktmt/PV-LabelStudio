@@ -3,6 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Printing;
+using ZXing;
+using ZXing.Common;
 using System.Windows.Shapes;
 using Microsoft.Win32;
 using PV.LabelStudio.Models;
@@ -84,6 +88,18 @@ public partial class MainWindow : Window
         SelectElement(item);
     }
 
+    private void AddBarcode_Click(object sender, RoutedEventArgs e) => AddCodeElement(LabelElementType.Barcode, "1234567890");
+
+    private void AddQrCode_Click(object sender, RoutedEventArgs e) => AddCodeElement(LabelElementType.QrCode, "https://example.com");
+
+    private void AddCodeElement(LabelElementType type, string value)
+    {
+        var item = new LabelElement { Type = type, Text = value, Xmm = 2, Ymm = 2, WidthMm = Math.Min(type == LabelElementType.Barcode ? 36 : 18, _document.WidthMm - 4), HeightMm = Math.Min(type == LabelElementType.Barcode ? 12 : 18, _document.HeightMm - 4) };
+        _document.Elements.Add(item);
+        RenderElements();
+        SelectElement(item);
+    }
+
     private void AddLine_Click(object sender, RoutedEventArgs e)
     {
         var item = new LabelElement { Type = LabelElementType.Line, Xmm = 2, Ymm = 2, WidthMm = Math.Max(10, _document.WidthMm - 4), HeightMm = 0.5, StrokeWidth = 0.25 };
@@ -117,6 +133,10 @@ public partial class MainWindow : Window
                     }
                 };
             }
+            else if (item.Type is LabelElementType.Barcode or LabelElementType.QrCode)
+            {
+                visual = new Image { Source = CreateCodeBitmap(item), Stretch = Stretch.Fill };
+            }
             else if (item.Type == LabelElementType.Rectangle)
             {
                 visual = new Border
@@ -148,6 +168,24 @@ public partial class MainWindow : Window
             Canvas.SetTop(visual, item.Ymm * DipPerMm);
             DesignCanvas.Children.Add(visual);
         }
+    }
+
+    private static BitmapSource CreateCodeBitmap(LabelElement item)
+    {
+        var format = item.Type == LabelElementType.QrCode ? BarcodeFormat.QR_CODE : BarcodeFormat.CODE_128;
+        var writer = new BarcodeWriterPixelData
+        {
+            Format = format,
+            Options = new EncodingOptions
+            {
+                Width = Math.Clamp((int)(item.WidthMm * 8), 64, 1600),
+                Height = Math.Clamp((int)(item.HeightMm * 8), 48, 1200),
+                Margin = item.Type == LabelElementType.QrCode ? 1 : 2,
+                PureBarcode = item.Type == LabelElementType.Barcode
+            }
+        };
+        var pixels = writer.Write(string.IsNullOrWhiteSpace(item.Text) ? " " : item.Text);
+        return BitmapSource.Create(pixels.Width, pixels.Height, 96, 96, PixelFormats.Bgra32, null, pixels.Pixels, pixels.Width * 4);
     }
 
     private static TextAlignment ParseAlignment(string value) => value switch
@@ -294,6 +332,27 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show($"Could not open template: {ex.Message}", "Open template", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void PrintLabel_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            RenderElements();
+            var dialog = new PrintDialog();
+            if (dialog.ShowDialog() != true) return;
+            var pageWidth = _document.WidthMm * DipPerMm;
+            var pageHeight = _document.HeightMm * DipPerMm;
+            dialog.PrintTicket ??= new PrintTicket();
+            dialog.PrintTicket.PageMediaSize = new PageMediaSize(pageWidth, pageHeight);
+            dialog.PrintTicket.PageScalingFactor = 100;
+            dialog.PrintVisual(DesignCanvas, $"PV LabelStudio - {_document.Name}");
+            StatusText.Text = "Print job sent. Check printer calibration and first label size.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not print label: {ex.Message}", "Print label", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
