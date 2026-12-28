@@ -7,7 +7,7 @@ The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented
 ## Planned features
 
 - Visual label designer with drag-and-drop elements
-- Custom label width and height in millimeters, plus reusable presets
+- Common editable label-size presets and custom width/height in millimeters
 - Adjustable top, bottom, left, and right margins
 - Precise element positions and spacing in millimeters
 - Import and place product images and logos (PNG, JPG, JPEG)
@@ -20,6 +20,22 @@ The project is being developed with **C# / WPF / .NET 8** using an MVVM-oriented
 - Batch label printing
 - Print preview, printer selection, and printer settings
 - Thermal printing profile for the Citizen CL-E321
+
+## Common label-size presets
+
+The designer will include these editable starting sizes:
+
+| Preset | Width × height | Typical use |
+|---|---:|---|
+| Small product | 30 × 20 mm | Small items and price labels |
+| Compact product | 40 × 30 mm | Retail/product identification |
+| General product | 50 × 30 mm | General-purpose product labels |
+| Product + barcode | 50 × 40 mm | Product details and barcode |
+| Medium product | 60 × 40 mm | Product information and stock |
+| Wide product | 70 × 50 mm | Larger product descriptions |
+| Shipping | 100 × 150 mm | Parcel and courier labels |
+
+These are common starting points only. Users can change every size, create custom presets, and set the actual label-roll gap/black-mark parameters for their media.
 
 ## Confirmed printer: Citizen CL-E321
 
