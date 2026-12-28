@@ -17,6 +17,8 @@
      <Button Content="Open template" Click="OpenTemplate_Click"/>
      <Button Content="Save template" Click="SaveTemplate_Click"/>
      <Button Content="Print labels" Click="PrintLabel_Click" Background="#E87524"/>
+     <Button Content="Check Updates" Click="CheckUpdates_Click" ToolTip="Check and install the latest GitHub release"/>
+     <TextBlock x:Name="AppVersionText" Foreground="#AAB1BC" VerticalAlignment="Center" Margin="8,0" FontSize="11"/>
      <Button Content="—" Width="34" Click="MinimizeWindow_Click" ToolTip="Minimize"/>
      <Button Content="□" Width="34" Click="MaximizeWindow_Click" ToolTip="Maximize / restore"/>
      <Button Content="✕" Width="34" Click="CloseWindow_Click" ToolTip="Close"/>
