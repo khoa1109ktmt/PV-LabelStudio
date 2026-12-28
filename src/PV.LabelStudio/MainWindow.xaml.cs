@@ -29,8 +29,6 @@ public partial class MainWindow : Window
     private bool _isDragging;
     private FrameworkElement? _dragVisual;
     private bool _loadingProperties;
-    private TextBox? _inlineEditor;
-    private LabelElement? _editingElement;
 
     public MainWindow()
     {
@@ -102,7 +100,7 @@ public partial class MainWindow : Window
 
     private void AddText_Click(object sender, RoutedEventArgs e)
     {
-        var item = new LabelElement { Type = LabelElementType.Text, Text = "Double-click properties to edit", Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Max(8, _document.WidthMm - 4), HeightMm = 7, FontSizePt = 10 };
+        var item = new LabelElement { Type = LabelElementType.Text, Text = "Enter text in the Properties panel", Xmm = _document.OuterMarginMm + 2, Ymm = _document.OuterMarginMm + 2, WidthMm = Math.Max(8, _document.WidthMm - 4), HeightMm = 7, FontSizePt = 10 };
         _document.Elements.Add(item);
         RenderElements();
         SelectElement(item);
@@ -323,13 +321,6 @@ public partial class MainWindow : Window
     private void Element_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement visual || visual.Tag is not LabelElement item) return;
-        if (e.ClickCount >= 2 && item.Type == LabelElementType.Text)
-        {
-            SelectElement(item);
-            BeginInlineTextEdit(item);
-            e.Handled = true;
-            return;
-        }
         SelectElement(item);
         _dragVisual = DesignCanvas.Children.OfType<FrameworkElement>()
             .FirstOrDefault(x => x.Tag is LabelElement tagged && tagged.Id == item.Id);
@@ -342,86 +333,6 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-
-    private void BeginInlineTextEdit(LabelElement item)
-    {
-        if (_inlineEditor is not null) CommitInlineTextEdit();
-        _editingElement = item;
-        var editor = new TextBox
-        {
-            Text = item.Text,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = Math.Max(4, item.FontSizePt * 96 / 72),
-            FontWeight = item.Bold ? FontWeights.Bold : FontWeights.Normal,
-            TextAlignment = ParseAlignment(item.Alignment),
-            Foreground = Brushes.Black,
-            Background = Brushes.White,
-            BorderBrush = Brushes.OrangeRed,
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(2),
-            Width = Math.Max(24, item.WidthMm * DipPerMm),
-            Height = Math.Max(22, item.HeightMm * DipPerMm),
-            VerticalContentAlignment = VerticalAlignment.Center
-        };
-        editor.KeyDown += InlineEditor_KeyDown;
-        editor.LostKeyboardFocus += InlineEditor_LostKeyboardFocus;
-        _inlineEditor = editor;
-        Canvas.SetLeft(editor, item.Xmm * DipPerMm);
-        Canvas.SetTop(editor, item.Ymm * DipPerMm);
-        Panel.SetZIndex(editor, 1000);
-        DesignCanvas.Children.Add(editor);
-        editor.Focus();
-        editor.SelectAll();
-        StatusText.Text = "Editing text · Ctrl+Enter to apply, Esc to cancel";
-    }
-
-    private void InlineEditor_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
-        {
-            CommitInlineTextEdit();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            CancelInlineTextEdit();
-            e.Handled = true;
-        }
-    }
-
-    private void InlineEditor_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (_inlineEditor is not null) CommitInlineTextEdit();
-    }
-
-    private void CommitInlineTextEdit()
-    {
-        if (_inlineEditor is null) return;
-        var editor = _inlineEditor;
-        var item = _editingElement;
-        _inlineEditor = null;
-        _editingElement = null;
-        editor.LostKeyboardFocus -= InlineEditor_LostKeyboardFocus;
-        if (item is not null) item.Text = editor.Text;
-        DesignCanvas.Children.Remove(editor);
-        RenderElements();
-        LoadSelectedProperties();
-        StatusText.Text = "Text updated";
-    }
-
-    private void CancelInlineTextEdit()
-    {
-        if (_inlineEditor is null) return;
-        var editor = _inlineEditor;
-        _inlineEditor = null;
-        _editingElement = null;
-        editor.LostKeyboardFocus -= InlineEditor_LostKeyboardFocus;
-        DesignCanvas.Children.Remove(editor);
-        RenderElements();
-        LoadSelectedProperties();
-        StatusText.Text = "Text edit cancelled";
-    }
 
     private void Element_MouseMove(object sender, MouseEventArgs e)
     {
