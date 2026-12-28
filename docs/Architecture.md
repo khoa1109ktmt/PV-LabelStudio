@@ -31,7 +31,23 @@ Supports importing image assets (PNG, JPG, JPEG), preserving aspect ratio, resiz
 ### Printing Engine
 Provides print preview, printer selection, page/label sizing, printer capability checks, and batch printing.
 
-## 4. Measurement and rendering
+## 4. Common label-size presets
+
+Provide useful starting presets for common retail, product, asset, and shipping labels. These are convenience presets only; every dimension remains editable and users can save their own sizes.
+
+| Preset | Width × height | Typical use |
+|---|---:|---|
+| Small product | 30 × 20 mm | Small items, price labels |
+| Compact product | 40 × 30 mm | Retail/product identification |
+| General product | 50 × 30 mm | Common product labels |
+| Product / barcode | 50 ×  label height   40 mm | Product details and barcode |
+| Medium product | 60 × 40 mm | Product information, stock labels |
+| Wide product | 70 × 50 mm | Larger product descriptions |
+| Shipping | 100 × 150 mm | Parcel and courier labels |
+
+The preset list is not a restriction. The user can enter any supported width and height within the selected printer's printable limits. Orientation can be changed, and custom presets can be saved.
+
+## 5. Measurement and rendering
 
 - Store label dimensions and element positions in **millimeters**.
 - Support custom label width and height, plus reusable size presets.
@@ -43,7 +59,7 @@ Provides print preview, printer selection, page/label sizing, printer capability
 - Clip or warn about elements placed outside the physical label boundary.
 - Make print scaling explicit; default to 100% physical size rather than fit-to-page.
 
-## 5. Known printer profile: Citizen CL-E321
+## 6. Known printer profile: Citizen CL-E321
 
 The confirmed device is **Citizen CL-E321**. The initial printer profile will use these manufacturer specifications:
 
@@ -67,7 +83,7 @@ Implementation rules:
 7. Keep output crisp and thermal-friendly. Convert vector/text/barcode content to the printer's dot grid at 203 dpi; use monochrome/dithered image output with a preview of the result.
 8. Direct ZPL2 or Datamax DMX output may be added as an optional advanced backend after testing against the installed CL-E321 firmware/emulation configuration. Do not assume that sending raw commands through an arbitrary Windows queue is safe.
 
-## 6. Quality principles
+## 7. Quality principles
 
 - Validate template dimensions and element data before saving or printing.
 - Keep file and database operations behind services.
@@ -75,7 +91,7 @@ Implementation rules:
 - Add tests for unit-to-dot conversion, template serialization, barcode data validation, and print-layout boundaries.
 - Verify physical output on the user's actual printer and media before declaring printer-specific support complete.
 
-## 7. Manufacturer references
+## 8. Manufacturer references
 
 - Citizen CL-E321 product specifications: https://www.citizen-systems.com/en/products/printer/label/cl-e321
 - Citizen CL-E321/CL-E331 manual: https://www.citizen-systems.co.jp/cms/c-s/support/download/printer/manual/cl-e321_331/En/index.html
