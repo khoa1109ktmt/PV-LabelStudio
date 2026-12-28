@@ -22,8 +22,16 @@ jobs:
         run: dotnet restore PV-LabelStudio.sln
       - name: Build
         run: dotnet build PV-LabelStudio.sln --configuration Release --no-restore
+      - name: Set application version
+        shell: pwsh
+        run: |
+          $version = "1.0.1"
+          if ($env:GITHUB_EVENT_NAME -eq "release") {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v', 'V')
+          }
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Publish self-contained Windows x64
-        run: dotnet publish src/PV.LabelStudio/PV.LabelStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/PV-LabelStudio-win-x64
+        run: dotnet publish src/PV.LabelStudio/PV.LabelStudio.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=$env:APP_VERSION --output artifacts/PV-LabelStudio-win-x64
       - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
