@@ -29,7 +29,7 @@ Generates supported 1D barcodes and QR codes. The first implementation is planne
 Supports importing image assets (PNG, JPG, JPEG), preserving aspect ratio, resizing, positioning, and arranging images with text, barcodes, and shapes. Every element has precise X/Y position and width/height values. The designer will provide margins, spacing, alignment, and optional snap/grid helpers.
 
 ### Printing Engine
-Provides print preview, printer selection, page/label sizing, printer capability checks, and batch printing through installed Windows printer drivers.
+Provides print preview, printer selection, page/label sizing, printer capability checks, and batch printing.
 
 ## 4. Measurement and rendering
 
@@ -38,28 +38,44 @@ Provides print preview, printer selection, page/label sizing, printer capability
 - Support configurable top, bottom, left, and right safe margins.
 - Support exact element spacing and coordinates in millimeters.
 - Convert millimeters to WPF device-independent units for on-screen display.
-- Convert measurements to printer output dimensions using the selected printer's capabilities and resolution (DPI).
+- Convert measurements to printer dots using the selected printer resolution.
 - Keep screen rendering separate from print rendering to avoid treating a monitor preview as print-accurate output.
 - Clip or warn about elements placed outside the physical label boundary.
+- Make print scaling explicit; default to 100% physical size rather than fit-to-page.
 
-## 5. Thermal printer strategy
+## 5. Known printer profile: Citizen CL-E321
 
-The user's printer brand is **Citizen**, but the exact model is not yet known. Therefore, the first implementation must not assume a specific Citizen command language or DPI.
+The confirmed device is **Citizen CL-E321**. The initial printer profile will use these manufacturer specifications:
 
-- Start with printers installed in Windows and their official/installed driver, using the Windows print subsystem.
-- Read the selected printer's reported capabilities where possible (printable area, resolution, paper sizes, orientation).
-- Allow the user to select a custom label size and configure media tracking where the driver exposes those options.
-- Account for roll labels, continuous media, and die-cut labels with gaps; expose gap/stock settings only when supported by the driver or a verified device integration.
-- Provide print preview, a one-label test print, and calibration controls for horizontal/vertical offset and feed alignment.
-- Avoid scaling the finished label unexpectedly; preserve physical dimensions and make scaling behavior explicit.
-- Keep thermal-friendly output in mind: crisp black-and-white output, predictable barcode sizing, and no dependence on color printing.
+- Print resolution: **203 dpi (8 dots/mm)**.
+- Maximum print width: **104 mm**.
+- Media width range: **25–118 mm**.
+- Print methods: direct thermal and thermal transfer.
+- Media support: roll and fanfold; die-cut, continuous, and perforated media.
+- Media sensing: adjustable gap sensor and reflective black-mark sensor.
+- Standard interfaces: USB, RS-232, and 10/100 Ethernet.
+- Printer emulations include Zebra ZPL2, Datamax DMX, and Eltron EPL2.
 
-Do not send raw ZPL, TSPL, or ESC/POS commands to a Citizen printer until its exact model and supported printer language have been confirmed. Direct printer-language support can be added later for verified models; it must not be guessed from the brand alone.
+Implementation rules:
+
+1. First use the installed Citizen Windows driver and Windows print subsystem. Enumerate the installed printer and query its reported capabilities rather than assuming every driver exposes identical settings.
+2. Provide a CL-E321 printer profile with 203 dpi as its documented native resolution. If the driver reports a different active setting, show the driver-reported value and warn about a mismatch.
+3. Enforce a maximum printable width of 104 mm for the device profile. Media width and printable width are different: do not allow a 118 mm media roll to imply 118 mm of printable width.
+4. Allow custom label width/height, media type (gap/die-cut, black mark, or continuous), and calibration offsets. Expose only options that are actually supported by the selected driver/device.
+5. Include feed/calibration and one-label test-print workflows. The physical gap length belongs to the label stock and must be measured or configured; do not hard-code a universal gap.
+6. Preserve the label's physical dimensions and avoid unintended fit-to-page scaling.
+7. Keep output crisp and thermal-friendly. Convert vector/text/barcode content to the printer's dot grid at 203 dpi; use monochrome/dithered image output with a preview of the result.
+8. Direct ZPL2 or Datamax DMX output may be added as an optional advanced backend after testing against the installed CL-E321 firmware/emulation configuration. Do not assume that sending raw commands through an arbitrary Windows queue is safe.
 
 ## 6. Quality principles
 
 - Validate template dimensions and element data before saving or printing.
 - Keep file and database operations behind services.
-- Avoid hard-coding printer-specific assumptions in the designer.
-- Add tests for unit conversion, template serialization, barcode data validation, and print-layout boundaries.
-- Verify physical output on the user's actual printer before declaring printer-specific support complete.
+- Avoid hard-coding printer-specific assumptions outside printer profiles.
+- Add tests for unit-to-dot conversion, template serialization, barcode data validation, and print-layout boundaries.
+- Verify physical output on the user's actual printer and media before declaring printer-specific support complete.
+
+## 7. Manufacturer references
+
+- Citizen CL-E321 product specifications: https://www.citizen-systems.com/en/products/printer/label/cl-e321
+- Citizen CL-E321/CL-E331 manual: https://www.citizen-systems.co.jp/cms/c-s/support/download/printer/manual/cl-e321_331/En/index.html
