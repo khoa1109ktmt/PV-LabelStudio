@@ -4,7 +4,9 @@ public enum LabelElementType
 {
     Text,
     Rectangle,
-    Line
+    Line,
+    Barcode,
+    QrCode
 }
 
 public sealed class LabelElement
