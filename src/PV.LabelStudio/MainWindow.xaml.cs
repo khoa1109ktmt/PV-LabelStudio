@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AppVersionText.Text = $"v{new GitHubUpdateService().GetCurrentVersion()}";
         PresetCombo.ItemsSource = _presetService.GetDefaults();
         PresetCombo.SelectedIndex = -1;
         WidthBox.Text = "25";
@@ -501,7 +502,7 @@ public partial class MainWindow : Window
             }
 
             var answer = MessageBox.Show(
-                $"A new version is available: v{update.Version}\\nCurrent version: v{currentVersion}\\n\\nUpdate now? The app will close and restart automatically.",
+                $"A new version is available: v{update.Version}\nCurrent version: v{currentVersion}\n\nUpdate now? The app will close and restart automatically.",
                 "PV LabelStudio update",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);
@@ -520,7 +521,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Update check failed.";
-            MessageBox.Show($"Could not update PV LabelStudio.\\n\\n{ex.Message}\\n\\nPlease check your internet connection or visit the GitHub Releases page.", "Update failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Could not update PV LabelStudio.\n\n{ex.Message}\n\nPlease check your internet connection or visit the GitHub Releases page.", "Update failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
