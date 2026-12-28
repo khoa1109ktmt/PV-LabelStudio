@@ -475,7 +475,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;\n\n    private void MaximizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;\n\n    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();\n\n    private void SaveTemplate_Click(object sender, RoutedEventArgs e)
+    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;;
+
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();;
+
+    private void SaveTemplate_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog { Filter = "PV LabelStudio template (*.json)|*.json", FileName = "MyLabel.json" };
         if (dialog.ShowDialog() != true) return;
