@@ -397,6 +397,8 @@ public partial class MainWindow : Window
             dialog.PrintTicket ??= new PrintTicket();
             dialog.PrintTicket.PageMediaSize = new PageMediaSize(pageWidth, pageHeight);
             dialog.PrintTicket.PageScalingFactor = 100;
+            // The gray canvas background is only a design aid; print the label stock as white.
+            DesignCanvas.Background = Brushes.White;
             dialog.PrintVisual(DesignCanvas, $"PV LabelStudio - {_document.Name}");
             StatusText.Text = "Four-up print job sent. Verify the first row dimensions and feed alignment before batch printing.";
         }
@@ -407,6 +409,7 @@ public partial class MainWindow : Window
         finally
         {
             _selected = previousSelection;
+            DesignCanvas.Background = new SolidColorBrush(Color.FromRgb(221, 225, 230));
             RenderElements();
         }
     }
