@@ -33,7 +33,7 @@ public sealed class GitHubUpdateService
             $"https://api.github.com/repos/{Repository}/releases/latest",
             cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new InvalidOperationException("Chưa có bản GitHub Release nào được phát hành. Hãy tạo Release đầu tiên (tag v1.0.1) để bật chức năng cập nhật.");
+            throw new InvalidOperationException("Chưa có bản GitHub Release nào được phát hành. Hãy tạo Release đầu tiên (tag v1.0.2) để bật chức năng cập nhật.");
 
         response.EnsureSuccessStatusCode();
 
