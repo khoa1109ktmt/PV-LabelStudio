@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -151,62 +152,117 @@ public partial class MainWindow : Window
             Canvas.SetTop(label, _document.OuterMarginMm * DipPerMm);
             DesignCanvas.Children.Add(label);
         }
+
         foreach (var item in _document.Elements)
         {
-            FrameworkElement visual;
+            FrameworkElement content;
             if (item.Type == LabelElementType.Text)
             {
-                visual = new Border
+                content = new TextBlock
                 {
-                    Background = Brushes.Transparent,
-                    BorderThickness = _selected?.Id == item.Id ? new Thickness(1) : new Thickness(0),
-                    BorderBrush = Brushes.OrangeRed,
-                    Child = new TextBlock
-                    {
-                        Text = item.Text,
-                        Foreground = Brushes.Black,
-                        FontSize = Math.Max(4, item.FontSizePt * 96 / 72),
-                        FontWeight = item.Bold ? FontWeights.Bold : FontWeights.Normal,
-                        TextWrapping = TextWrapping.Wrap,
-                        TextAlignment = ParseAlignment(item.Alignment),
-                        VerticalAlignment = VerticalAlignment.Center
-                    }
+                    Text = item.Text,
+                    Foreground = Brushes.Black,
+                    FontSize = Math.Max(4, item.FontSizePt * 96 / 72),
+                    FontWeight = item.Bold ? FontWeights.Bold : FontWeights.Normal,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = ParseAlignment(item.Alignment),
+                    VerticalAlignment = VerticalAlignment.Center
                 };
             }
             else if (item.Type is LabelElementType.Barcode or LabelElementType.QrCode)
             {
-                visual = new Image { Source = CreateCodeBitmap(item), Stretch = Stretch.Fill };
+                content = new Image { Source = CreateCodeBitmap(item), Stretch = Stretch.Fill };
             }
             else if (item.Type == LabelElementType.Rectangle)
             {
-                visual = new Border
+                content = new Border
                 {
                     Background = Brushes.Transparent,
                     BorderBrush = Brushes.Black,
-                    BorderThickness = new Thickness(Math.Max(1, item.StrokeWidth * DipPerMm)),
-                    Tag = item
+                    BorderThickness = new Thickness(Math.Max(1, item.StrokeWidth * DipPerMm))
                 };
             }
             else
             {
-                visual = new Border
+                // A larger transparent hit target makes thin lines easy to select.
+                content = new Border
                 {
                     Background = Brushes.Black,
                     Height = Math.Max(1, item.StrokeWidth * DipPerMm),
-                    VerticalAlignment = VerticalAlignment.Top
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Stretch
                 };
             }
 
-            visual.Width = Math.Max(1, item.WidthMm * DipPerMm);
-            visual.Height = item.Type == LabelElementType.Line ? Math.Max(1, item.StrokeWidth * DipPerMm) : Math.Max(1, item.HeightMm * DipPerMm);
-            visual.Tag = item;
-            visual.Cursor = Cursors.SizeAll;
-            visual.MouseLeftButtonDown += Element_MouseLeftButtonDown;
-            visual.MouseMove += Element_MouseMove;
-            visual.MouseLeftButtonUp += Element_MouseLeftButtonUp;
-            Canvas.SetLeft(visual, item.Xmm * DipPerMm);
-            Canvas.SetTop(visual, item.Ymm * DipPerMm);
-            DesignCanvas.Children.Add(visual);
+            var width = Math.Max(1, item.WidthMm * DipPerMm);
+            var contentHeight = item.Type == LabelElementType.Line
+                ? Math.Max(1, item.StrokeWidth * DipPerMm)
+                : Math.Max(1, item.HeightMm * DipPerMm);
+            var hitHeight = item.Type == LabelElementType.Line ? Math.Max(8, contentHeight) : contentHeight;
+            content.Width = width;
+            content.Height = contentHeight;
+
+            var wrapper = new Grid
+            {
+                Width = width,
+                Height = hitHeight,
+                Background = Brushes.Transparent,
+                Tag = item,
+                Cursor = Cursors.SizeAll
+            };
+            wrapper.Children.Add(content);
+
+            if (_selected?.Id == item.Id)
+            {
+                wrapper.Children.Add(new Border
+                {
+                    BorderBrush = Brushes.OrangeRed,
+                    BorderThickness = new Thickness(1),
+                    IsHitTestVisible = false
+                });
+
+                var grip = new Thumb
+                {
+                    Width = 10,
+                    Height = 10,
+                    Background = Brushes.OrangeRed,
+                    BorderBrush = Brushes.White,
+                    BorderThickness = new Thickness(1),
+                    Cursor = Cursors.SizeNWSE,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    ToolTip = "Drag to resize"
+                };
+                grip.DragDelta += (_, e) =>
+                {
+                    var maxWidth = Math.Max(1, DesignCanvas.Width - Canvas.GetLeft(wrapper));
+                    var maxHeight = Math.Max(1, DesignCanvas.Height - Canvas.GetTop(wrapper));
+                    var newWidth = Math.Clamp(wrapper.Width + e.HorizontalChange, 8, maxWidth);
+                    var newHeight = Math.Clamp(wrapper.Height + e.VerticalChange, 8, maxHeight);
+                    wrapper.Width = newWidth;
+                    content.Width = newWidth;
+                    item.WidthMm = newWidth / DipPerMm;
+                    if (item.Type != LabelElementType.Line)
+                    {
+                        wrapper.Height = newHeight;
+                        content.Height = newHeight;
+                        item.HeightMm = newHeight / DipPerMm;
+                    }
+                    else
+                    {
+                        // A line remains visually thin; dragging its corner changes its length.
+                        item.HeightMm = Math.Max(0.2, item.HeightMm);
+                    }
+                };
+                wrapper.Children.Add(grip);
+            }
+
+            wrapper.MouseLeftButtonDown += Element_MouseLeftButtonDown;
+            wrapper.MouseMove += Element_MouseMove;
+            wrapper.MouseLeftButtonUp += Element_MouseLeftButtonUp;
+            Canvas.SetLeft(wrapper, item.Xmm * DipPerMm);
+            Canvas.SetTop(wrapper, item.Ymm * DipPerMm - (item.Type == LabelElementType.Line ? (hitHeight - contentHeight) / 2 : 0));
+            DesignCanvas.Children.Add(wrapper);
         }
     }
 
