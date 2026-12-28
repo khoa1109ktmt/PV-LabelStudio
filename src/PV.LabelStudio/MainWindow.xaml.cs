@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private double _elementStartX;
     private double _elementStartY;
     private bool _isDragging;
+    private FrameworkElement? _dragVisual;
     private bool _loadingProperties;
 
     public MainWindow()
@@ -295,11 +296,14 @@ public partial class MainWindow : Window
     {
         if (sender is not FrameworkElement visual || visual.Tag is not LabelElement item) return;
         SelectElement(item);
+        _dragVisual = DesignCanvas.Children.OfType<FrameworkElement>()
+            .FirstOrDefault(x => x.Tag is LabelElement tagged && tagged.Id == item.Id);
+        if (_dragVisual is null) return;
         _dragStart = e.GetPosition(DesignCanvas);
         _elementStartX = item.Xmm;
         _elementStartY = item.Ymm;
         _isDragging = true;
-        visual.CaptureMouse();
+        _dragVisual.CaptureMouse();
         e.Handled = true;
     }
 
@@ -309,10 +313,10 @@ public partial class MainWindow : Window
         var point = e.GetPosition(DesignCanvas);
         _selected.Xmm = Math.Clamp(Math.Round((_elementStartX + (point.X - _dragStart.X) / DipPerMm) * 2) / 2, 0, Math.Max(0, (DesignCanvas.Width / DipPerMm) - _selected.WidthMm));
         _selected.Ymm = Math.Clamp(Math.Round((_elementStartY + (point.Y - _dragStart.Y) / DipPerMm) * 2) / 2, 0, Math.Max(0, (DesignCanvas.Height / DipPerMm) - _selected.HeightMm));
-        if (sender is FrameworkElement visual)
+        if (_dragVisual is not null)
         {
-            Canvas.SetLeft(visual, _selected.Xmm * DipPerMm);
-            Canvas.SetTop(visual, _selected.Ymm * DipPerMm);
+            Canvas.SetLeft(_dragVisual, _selected.Xmm * DipPerMm);
+            Canvas.SetTop(_dragVisual, _selected.Ymm * DipPerMm - (_selected.Type == LabelElementType.Line ? (Math.Max(8, _selected.StrokeWidth * DipPerMm) - Math.Max(1, _selected.StrokeWidth * DipPerMm)) / 2 : 0));
         }
         LoadSelectedProperties();
     }
@@ -320,7 +324,8 @@ public partial class MainWindow : Window
     private void Element_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _isDragging = false;
-        if (sender is FrameworkElement visual) visual.ReleaseMouseCapture();
+        _dragVisual?.ReleaseMouseCapture();
+        _dragVisual = null;
         StatusText.Text = "Element repositioned";
     }
 
