@@ -237,12 +237,29 @@ public partial class MainWindow : Window
                     VerticalAlignment = VerticalAlignment.Bottom,
                     ToolTip = "Drag to resize"
                 };
+                grip.DragCompleted += (_, _) =>
+                {
+                    // Regenerate barcode/QR pixels at their final dimensions.
+                    RenderElements();
+                    LoadSelectedProperties();
+                    StatusText.Text = "Element resized";
+                };
                 grip.DragDelta += (_, e) =>
                 {
                     var maxWidth = Math.Max(1, DesignCanvas.Width - Canvas.GetLeft(wrapper));
                     var maxHeight = Math.Max(1, DesignCanvas.Height - Canvas.GetTop(wrapper));
+                    var oldHeight = Math.Max(1, wrapper.Height);
                     var newWidth = Math.Clamp(wrapper.Width + e.HorizontalChange, 8, maxWidth);
                     var newHeight = Math.Clamp(wrapper.Height + e.VerticalChange, 8, maxHeight);
+
+                    // Keep QR codes square to avoid distorting their modules.
+                    if (item.Type == LabelElementType.QrCode)
+                    {
+                        var side = Math.Clamp(Math.Min(newWidth, newHeight), 8, Math.Min(maxWidth, maxHeight));
+                        newWidth = side;
+                        newHeight = side;
+                    }
+
                     wrapper.Width = newWidth;
                     content.Width = newWidth;
                     item.WidthMm = newWidth / DipPerMm;
@@ -251,6 +268,14 @@ public partial class MainWindow : Window
                         wrapper.Height = newHeight;
                         content.Height = newHeight;
                         item.HeightMm = newHeight / DipPerMm;
+
+                        // Scale the actual font size along with the text object's height.
+                        if (item.Type == LabelElementType.Text)
+                        {
+                            item.FontSizePt = Math.Clamp(item.FontSizePt * (newHeight / oldHeight), 4, 96);
+                            if (content is TextBlock textBlock)
+                                textBlock.FontSize = Math.Max(4, item.FontSizePt * 96 / 72);
+                        }
                     }
                     else
                     {
